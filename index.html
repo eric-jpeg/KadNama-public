@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F9FF" />
+    <meta
+      name="description"
+      content="KadNama — scan keycard identifiers with on-device OCR, review results, and export to Excel."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="KadNama" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@300..800&amp;family=Google+Sans+Flex:opsz,wght@6..144,1..1000&amp;display=swap"
+      rel="stylesheet"
+    />
+    <title>KadNama</title>
+  </head>
+  <body>
+    <div id="app">
+      <main id="scanner-view" class="scanner-view">
+        <div id="stage" class="stage">
+          <video id="video" class="camera-video" playsinline muted autoplay></video>
+
+          <div id="camera-placeholder" class="camera-placeholder" data-state="starting">
+            <div class="placeholder-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <p id="placeholder-title" class="placeholder-title">Starting camera…</p>
+            <p id="placeholder-text" class="placeholder-text">Allow camera access if your browser asks.</p>
+            <div class="placeholder-actions">
+              <button id="retry-camera-btn" class="btn secondary small" type="button">Retry camera</button>
+              <button id="placeholder-upload-btn" class="btn ghost small" type="button">Upload photo</button>
+            </div>
+          </div>
+
+          <div id="guide" class="guide" data-state="hidden" aria-hidden="true">
+            <div class="guide-card">
+              <div class="guide-roi">
+                <span class="guide-roi-label">IDENTIFIER</span>
+              </div>
+            </div>
+          </div>
+
+          <header class="topbar">
+            <div class="brand">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2.8" y="5.5" width="18.4" height="13" rx="3" />
+                  <path d="M2.8 10h18.4" />
+                  <path d="M7 14.8h4" />
+                </svg>
+              </span>
+              <span class="brand-name">KadNama</span>
+            </div>
+            <div class="top-actions">
+              <button id="open-collection-btn" class="pill-btn" type="button" aria-label="Open collected cards">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 6h11" />
+                  <path d="M8 12h11" />
+                  <path d="M8 18h11" />
+                  <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+                </svg>
+                <span class="pill-label">Cards</span>
+                <span id="count-badge" class="count-badge">0</span>
+              </button>
+              <button id="open-retrieve-btn" class="icon-btn glass" type="button" aria-label="Retrieve Excel on PC" title="Retrieve Excel on PC">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7 11 5 5 5-5" />
+                  <path d="M4 20h16" />
+                </svg>
+              </button>
+              <button id="open-settings-btn" class="icon-btn glass" type="button" aria-label="Scanner settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.36a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.64 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.64h.01A1.7 1.7 0 0 0 10.04 3.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.64a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.36 9v.01A1.7 1.7 0 0 0 20.9 10.04H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <div id="status-pill" class="status-pill" data-tone="neutral" role="status" aria-live="polite" hidden>
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Starting camera…</span>
+          </div>
+
+          <div id="ocr-loader" class="ocr-loader" hidden>
+            <div class="ocr-loader-row">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="ocr-loader-text">Preparing on-device OCR…</span>
+            </div>
+            <div class="loader-track">
+              <div id="ocr-loader-fill" class="loader-fill"></div>
+            </div>
+          </div>
+
+          <button id="done-btn" class="done-btn" type="button" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12.5 4.5 4.5L19 7" />
+            </svg>
+            Done
+          </button>
+
+          <div id="controls" class="controls">
+            <div class="controls-row">
+              <button id="upload-btn" class="round-btn" type="button" aria-label="Upload a photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4.5" width="18" height="15" rx="3" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="m4 17 5-4.5 3.5 3 2.5-2 5 4.5" />
+                </svg>
+              </button>
+              <button id="shutter-btn" class="take-photo-btn" type="button" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>Take photo</span>
+              </button>
+              <div class="controls-right">
+                <button id="torch-btn" class="round-btn" type="button" aria-label="Toggle torch" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13 2 4.5 13.5H11L10 22l9.5-12.5H13z" />
+                  </svg>
+                </button>
+                <button id="switch-camera-btn" class="round-btn" type="button" aria-label="Switch camera">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 7v5h-5" />
+                    <path d="M4 17v-5h5" />
+                    <path d="M6.1 8.1A7 7 0 0 1 18.9 9" />
+                    <path d="M17.9 15.9A7 7 0 0 1 5.1 15" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+
+      <section id="review-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="review-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow">Scan captured</p>
+            <h2 id="review-title">Check identifier</h2>
+          </div>
+          <button id="review-close-btn" class="icon-btn subtle" type="button" aria-label="Close and retake">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="review-preview" class="review-preview">
+          <img id="review-crop" alt="Captured identifier area" />
+        </div>
+
+        <label class="field-label" for="review-input">Identifier</label>
+        <input
+          id="review-input"
+          class="identifier-input"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="e.g. 012345679ACD10"
+        />
+        <p id="review-hint" class="field-hint"></p>
+
+        <div class="review-meta">
+          <span id="review-confidence" class="confidence-badge" data-tone="low"></span>
+          <span id="review-raw" class="review-raw"></span>
+        </div>
+
+        <div class="sheet-actions">
+          <button id="review-retake-btn" class="btn secondary" type="button">Retake</button>
+          <button id="review-save-btn" class="btn primary" type="button">Save card</button>
+        </div>
+      </section>
+
+      <section id="collection-sheet" class="sheet tall" hidden role="dialog" aria-modal="true" aria-labelledby="collection-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow">On this device</p>
+            <h2 id="collection-title">
+              Collected cards <span id="collection-count" class="title-count">0</span>
+            </h2>
+          </div>
+          <button id="collection-close-btn" class="icon-btn subtle" type="button" aria-label="Close collected cards">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="export-name-group">
+          <label class="field-label" for="export-filename-input">Export file name</label>
+          <div class="filename-field">
+            <input
+              id="export-filename-input"
+              class="text-input filename-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="my-card-batch"
+            />
+            <span class="filename-suffix" aria-hidden="true">.xlsx</span>
+          </div>
+        </div>
+
+        <div class="collection-toolbar">
+          <button id="export-xlsx-btn" class="btn secondary small" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M4 20h16" />
+            </svg>
+            Download Excel
+          </button>
+          <button id="send-pc-btn" class="btn secondary small" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+            Send to PC
+          </button>
+          <button id="clear-all-btn" class="text-danger" type="button" disabled>Clear all</button>
+        </div>
+
+        <div id="collection-empty" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2.8" y="5.5" width="18.4" height="13" rx="3" />
+              <path d="M2.8 10h18.4" />
+              <path d="M7 14.8h4" />
+            </svg>
+          </div>
+          <p class="empty-title">No cards scanned yet</p>
+          <p class="empty-text">Captured identifiers are saved on this device, ready to export.</p>
+        </div>
+        <ul id="collection-list" class="card-list" aria-live="polite"></ul>
+      </section>
+
+      <section id="transfer-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow">Send Excel to PC</p>
+            <h2 id="transfer-title">Excel ready for your PC</h2>
+          </div>
+        </div>
+
+        <p class="transfer-lead">
+          On your PC, open <strong id="transfer-origin">this app</strong>, tap the download icon, and enter this code:
+        </p>
+
+        <div class="transfer-code-row">
+          <div id="transfer-code" class="transfer-code" aria-live="polite">------</div>
+          <button id="transfer-copy-btn" class="btn secondary small" type="button">Copy code</button>
+        </div>
+        <p id="transfer-countdown" class="transfer-countdown" role="status" aria-live="polite">Code valid for 10:00</p>
+        <p class="field-help">The code can be reused for 10 minutes. After that it stops working.</p>
+
+        <div class="sheet-actions">
+          <button id="transfer-download-btn" class="btn secondary" type="button">Download on this device</button>
+          <button id="transfer-done-btn" class="btn secondary" type="button">Close</button>
+        </div>
+      </section>
+
+      <section id="retrieve-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="retrieve-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow">On another device</p>
+            <h2 id="retrieve-title">Retrieve Excel on PC</h2>
+          </div>
+          <button id="retrieve-close-btn" class="icon-btn subtle" type="button" aria-label="Close retrieve Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="retrieve-form" novalidate>
+          <label class="field-label" for="retrieve-code-input">6-character code from your phone or tablet</label>
+          <input
+            id="retrieve-code-input"
+            class="text-input code-input"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="6"
+            placeholder="e.g. ABC12D"
+          />
+          <p id="retrieve-hint" class="field-hint">Codes use A-Z (no I or O) and digits 1-9, and expire after 10 minutes.</p>
+
+          <div class="sheet-actions">
+            <button id="retrieve-cancel-btn" class="btn secondary" type="button">Cancel</button>
+            <button id="retrieve-download-btn" class="btn primary" type="submit">Download Excel</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="settings-sheet" class="sheet tall" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow">Recognition rules</p>
+            <h2 id="settings-title">Scanner settings</h2>
+          </div>
+          <button id="settings-close-btn" class="icon-btn subtle" type="button" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="settings-form" class="settings-form" novalidate>
+          <div class="form-group">
+            <label class="field-label" for="setting-pattern">Expected identifier format (regex)</label>
+            <input id="setting-pattern" class="text-input" type="text" autocomplete="off" spellcheck="false" />
+            <p class="field-help">
+              JavaScript regular expression. Example: <code>^[0-9A-F]{14}$</code> for 14-character uppercase hex identifiers.
+              A precise pattern also lets the scanner safely fix common OCR slips such as
+              <code>0/O</code>, <code>1/I</code>, <code>5/S</code> and <code>6/G</code>.
+            </p>
+            <p id="pattern-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="setting-whitelist">OCR character whitelist</label>
+            <input id="setting-whitelist" class="text-input" type="text" autocomplete="off" spellcheck="false" />
+            <p class="field-help">
+              Only these characters are kept from OCR output. Leave blank to allow any character.
+            </p>
+          </div>
+
+          <label class="toggle-row">
+            <span>
+              <span class="toggle-title">Remove spaces from result</span>
+              <span class="toggle-help">Recommended when identifiers have no spaces.</span>
+            </span>
+            <input id="setting-strip-spaces" class="switch" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <span>
+              <span class="toggle-title">Auto-capture</span>
+              <span class="toggle-help">Capture once the card is steady and readable.</span>
+            </span>
+            <input id="setting-auto-capture" class="switch" type="checkbox" />
+          </label>
+
+          <div class="form-group threshold-group">
+            <label class="field-label" for="setting-threshold">
+              Auto-capture confidence threshold
+              <span id="threshold-value" class="threshold-value">55%</span>
+            </label>
+            <input id="setting-threshold" class="range" type="range" min="30" max="95" step="1" />
+            <p class="field-help">Higher is stricter. If detection stalls, Take photo appears and opens review with whatever OCR found.</p>
+          </div>
+
+          <div class="sheet-actions settings-actions">
+            <button id="settings-reset-btn" class="btn ghost" type="button">Reset defaults</button>
+            <button class="btn primary" type="submit">Save settings</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+        <span id="toast-message"></span>
+        <button id="toast-action" class="toast-action" type="button" hidden></button>
+      </div>
+
+      <input id="file-input" type="file" accept="image/*" hidden />
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
